@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}{{ donor.first_name }} {{ donor.last_name }} - Blood Bank{% endblock %}
+{% block page_title %}Donor Details{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-8">
+        <!-- Donor Info Card -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-user"></i> {{ donor.first_name }} {{ donor.last_name }}</h3>
+                <div>
+                    <a href="{{ url_for('donor.edit', donor_id=donor.donor_id) }}" class="btn btn-sm btn-warning">
+                        <i class="fas fa-edit"></i> Edit
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Donor ID</td>
+                                <td style="padding: 8px 0;"><strong>{{ donor.donor_id }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">National ID</td>
+                                <td style="padding: 8px 0;"><strong>{{ donor.national_id }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Blood Group</td>
+                                <td style="padding: 8px 0;">
+                                    <span class="badge badge-primary" style="font-size: 1.2rem;">
+                                        {{ donor.blood_group }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Age</td>
+                                <td style="padding: 8px 0;"><strong>{{ donor.age }} years</strong></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Gender</td>
+                                <td style="padding: 8px 0;">{{ donor.gender }}</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Weight</td>
+                                <td style="padding: 8px 0;">{{ donor.weight }} kg</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-6">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Phone</td>
+                                <td style="padding: 8px 0;"><strong>{{ donor.phone }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Email</td>
+                                <td style="padding: 8px 0;">{{ donor.email or '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Address</td>
+                                <td style="padding: 8px 0;">{{ donor.address }}</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">City</td>
+                                <td style="padding: 8px 0;">{{ donor.city }}</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Registered</td>
+                                <td style="padding: 8px 0;">
+                                    {{ donor.registration_date.strftime('%d %b %Y') if donor.registration_date else
+                                    'N/A' }}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Last Donation</td>
+                                <td style="padding: 8px 0;">
+                                    {{ donor.last_donation_date.strftime('%d %b %Y') if donor.last_donation_date else
+                                    'Never' }}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Donation History -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-history"></i> Donation History</h3>
+                <span class="badge badge-primary">{{ donor.total_donations }} donations</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Unit Number</th>
+                                <th>Type</th>
+                                <th>Unit Status</th>
+                                <th>Test Result</th>
+                                <th>Collected By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for donation in donations %}
+                            <tr>
+                                <td>{{ donation.donation_date.strftime('%d %b %Y') if donation.donation_date else 'N/A'
+                                    }}</td>
+                                <td><strong>{{ donation.unit_number }}</strong></td>
+                                <td>{{ donation.donation_type }}</td>
+                                <td>
+                                    <span class="badge status-{{ donation.unit_status|lower }}">
+                                        {{ donation.unit_status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if donation.test_result == 'Pass' %}
+                                    <span class="badge badge-success">Pass</span>
+                                    {% elif donation.test_result == 'Fail' %}
+                                    <span class="badge badge-danger">Fail</span>
+                                    {% else %}
+                                    <span class="badge badge-secondary">Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ donation.collected_by }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">No donations yet</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-4">
+        <!-- Eligibility Status -->
+        <div class="widget"
+            style="border-left: 4px solid {% if is_eligible %}var(--success-color){% else %}var(--danger-color){% endif %};">
+            <div class="widget-header">
+                <h4><i class="fas fa-check-circle"></i> Eligibility Status</h4>
+            </div>
+            <div class="widget-body text-center">
+                {% if is_eligible %}
+                <div style="font-size: 3rem; color: var(--success-color);">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h4 class="text-success">Eligible to Donate</h4>
+                <p class="text-muted">{{ eligibility_message }}</p>
+                <a href="{{ url_for('blood_unit.record_donation') }}?donor_id={{ donor.donor_id }}"
+                    class="btn btn-success btn-block mt-2">
+                    <i class="fas fa-hand-holding-medical"></i> Record Donation
+                </a>
+                {% else %}
+                <div style="font-size: 3rem; color: var(--danger-color);">
+                    <i class="fas fa-times-circle"></i>
+                </div>
+                <h4 class="text-danger">Not Eligible</h4>
+                <p class="text-muted">{{ eligibility_message }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-chart-bar"></i> Donor Statistics</h4>
+            </div>
+            <div class="widget-body">
+                <ul class="widget-list">
+                    <li>
+                        <span>Total Donations</span>
+                        <strong>{{ donor.total_donations }}</strong>
+                    </li>
+                    <li>
+                        <span>Blood Type</span>
+                        <span class="badge badge-primary">{{ donor.blood_group }}</span>
+                    </li>
+                    <li>
+                        <span>Current Status</span>
+                        {% if donor.is_eligible %}
+                        <span class="badge badge-success">Active</span>
+                        {% else %}
+                        <span class="badge badge-secondary">Inactive</span>
+                        {% endif %}
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-bolt"></i> Actions</h4>
+            </div>
+            <div class="widget-body">
+                <a href="{{ url_for('donor.edit', donor_id=donor.donor_id) }}" class="btn btn-warning btn-block mb-1">
+                    <i class="fas fa-edit"></i> Edit Details
+                </a>
+                <a href="{{ url_for('donor.index') }}" class="btn btn-secondary btn-block">
+                    <i class="fas fa-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

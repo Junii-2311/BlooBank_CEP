@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Blood Bank{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<!-- Summary Statistics -->
+<div class="row mb-3">
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon primary">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ stats.total_donors or 0 }}</h4>
+                <p>Total Donors</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon success">
+                <i class="fas fa-tint"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ stats.total_units or 0 }}</h4>
+                <p>Blood Units</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <i class="fas fa-hospital"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ stats.total_hospitals or 0 }}</h4>
+                <p>Hospitals</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon warning">
+                <i class="fas fa-user-shield"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ stats.total_staff or 0 }}</h4>
+                <p>Staff Members</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Monthly Statistics -->
+    <div class="col-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-chart-line"></i> Monthly Report - {{ current_month }}</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-4 text-center">
+                        <div style="font-size: 3rem; color: var(--success-color);">
+                            {{ monthly_stats.donations or 0 }}
+                        </div>
+                        <p>Donations This Month</p>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div style="font-size: 3rem; color: var(--info-color);">
+                            {{ monthly_stats.requests or 0 }}
+                        </div>
+                        <p>Requests Received</p>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div style="font-size: 3rem; color: var(--primary-color);">
+                            {{ monthly_stats.fulfilled or 0 }}
+                        </div>
+                        <p>Requests Fulfilled</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Blood Inventory Status -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-warehouse"></i> Blood Inventory Status</h3>
+            </div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Blood Group</th>
+                            <th>Total Units</th>
+                            <th>Available</th>
+                            <th>Reserved</th>
+                            <th>Low Stock</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in inventory %}
+                        <tr>
+                            <td><span class="badge badge-primary">{{ item.blood_group }}</span></td>
+                            <td>{{ item.total_units }}</td>
+                            <td>{{ item.total_units - item.units_reserved }}</td>
+                            <td>{{ item.units_reserved }}</td>
+                            <td>{{ item.minimum_threshold }}</td>
+                            <td>
+                                {% if item.stock_status == 'LOW' %}
+                                <span class="badge badge-danger">Low Stock</span>
+                                {% elif item.stock_status == 'MODERATE' %}
+                                <span class="badge badge-warning">Moderate</span>
+                                {% else %}
+                                <span class="badge badge-success">Sufficient</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Request Statistics -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-clipboard-list"></i> Request Statistics</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-3 text-center">
+                        <div style="font-size: 2rem; color: var(--warning-color);">
+                            {{ request_stats.pending or 0 }}
+                        </div>
+                        <p>Pending</p>
+                    </div>
+                    <div class="col-3 text-center">
+                        <div style="font-size: 2rem; color: var(--info-color);">
+                            {{ request_stats.approved or 0 }}
+                        </div>
+                        <p>Approved</p>
+                    </div>
+                    <div class="col-3 text-center">
+                        <div style="font-size: 2rem; color: var(--success-color);">
+                            {{ request_stats.fulfilled or 0 }}
+                        </div>
+                        <p>Fulfilled</p>
+                    </div>
+                    <div class="col-3 text-center">
+                        <div style="font-size: 2rem; color: var(--danger-color);">
+                            {{ request_stats.rejected or 0 }}
+                        </div>
+                        <p>Rejected</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-4">
+        <!-- Recent Activity -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-clock"></i> Recent Activity</h4>
+            </div>
+            <div class="widget-body">
+                <ul class="widget-list">
+                    {% for activity in recent_activity %}
+                    <li>
+                        <div>
+                            <strong>{{ activity.action }}</strong>
+                            <small class="text-muted d-block">{{ activity.description }}</small>
+                        </div>
+                        <small class="text-muted">{{ activity.time }}</small>
+                    </li>
+                    {% else %}
+                    <li><span class="text-muted">No recent activity</span></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- Staff Management -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-user-shield"></i> Staff Overview</h4>
+            </div>
+            <div class="widget-body">
+                <ul class="widget-list">
+                    <li>
+                        <span>Admins</span>
+                        <strong>{{ staff_stats.admins or 0 }}</strong>
+                    </li>
+                    <li>
+                        <span>Technicians</span>
+                        <strong>{{ staff_stats.technicians or 0 }}</strong>
+                    </li>
+                    <li>
+                        <span>Nurses</span>
+                        <strong>{{ staff_stats.nurses or 0 }}</strong>
+                    </li>
+                    <li>
+                        <span>Active Staff</span>
+                        <strong>{{ staff_stats.active or 0 }}</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Low Stock Alerts -->
+        {% if low_stock %}
+        <div class="widget" style="border-left: 4px solid var(--danger-color);">
+            <div class="widget-header">
+                <h4><i class="fas fa-exclamation-circle text-danger"></i> Low Stock Alert</h4>
+            </div>
+            <div class="widget-body">
+                <ul class="widget-list">
+                    {% for item in low_stock %}
+                    <li>
+                        <span class="badge badge-primary">{{ item.blood_group }}</span>
+                        <span class="text-danger">
+                            Only {{ item.total_units }} units
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Admin Actions -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-cog"></i> Admin Actions</h4>
+            </div>
+            <div class="widget-body">
+                <a href="{{ url_for('hospital.index') }}" class="btn btn-outline btn-block mb-1">
+                    <i class="fas fa-hospital"></i> Manage Hospitals
+                </a>
+                <a href="{{ url_for('donor.index') }}" class="btn btn-outline btn-block mb-1">
+                    <i class="fas fa-users"></i> Manage Donors
+                </a>
+                <a href="{{ url_for('blood_request.pending') }}" class="btn btn-warning btn-block">
+                    <i class="fas fa-hourglass-half"></i> Pending Requests
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}New Blood Request - Blood Bank{% endblock %}
+{% block page_title %}Create Blood Request{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-plus-circle"></i> New Blood Request</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('blood_request.create') }}">
+
+                    <!-- Blood Requirements -->
+                    <h4 class="mb-2" style="color: var(--primary-color);">
+                        <i class="fas fa-tint"></i> Blood Requirements
+                    </h4>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="blood_group_id" class="required">Blood Group Required</label>
+                            <select id="blood_group_id" name="blood_group_id" class="form-control" required>
+                                <option value="">-- Select Blood Group --</option>
+                                {% for item in blood_groups %}
+                                <option value="{{ item.blood_group_id }}">{{ item.group_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="units_requested" class="required">Units Required</label>
+                            <input type="number" id="units_requested" name="units_requested" class="form-control"
+                                min="1" max="10" value="1" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="priority" class="required">Priority Level</label>
+                            <select id="priority" name="priority" class="form-control" required>
+                                <option value="Normal">Normal - Standard processing</option>
+                                <option value="Urgent">Urgent - Required within 24 hours</option>
+                                <option value="Emergency">Emergency - Life-threatening</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="required_by_date" class="required">Required By Date</label>
+                            <input type="date" id="required_by_date" name="required_by_date" class="form-control"
+                                required>
+                        </div>
+                    </div>
+
+                    <!-- Patient Information -->
+                    <h4 class="mb-2 mt-3" style="color: var(--primary-color);">
+                        <i class="fas fa-user-injured"></i> Patient Information
+                    </h4>
+
+                    <div class="form-group">
+                        <label for="patient_name" class="required">Patient Name</label>
+                        <input type="text" id="patient_name" name="patient_name" class="form-control"
+                            placeholder="Patient's full name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="patient_condition">Medical Condition / Reason</label>
+                        <textarea id="patient_condition" name="patient_condition" class="form-control" rows="3"
+                            placeholder="Describe the medical condition or reason for blood requirement..."></textarea>
+                    </div>
+
+                    <!-- Submit -->
+                    <div class="form-group mt-3">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-paper-plane"></i> Submit Request
+                        </button>
+                        <a href="{{ url_for('blood_request.index') }}" class="btn btn-secondary btn-lg">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar - Blood Availability -->
+    <div class="col-4">
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-warehouse"></i> Current Availability</h4>
+            </div>
+            <div class="widget-body">
+                <div class="blood-grid" style="grid-template-columns: repeat(2, 1fr);">
+                    {% for item in availability %}
+                    <div class="blood-card 
+                        {% if item.stock_status == 'LOW' %}low-stock
+                        {% elif item.stock_status == 'MODERATE' %}moderate-stock
+                        {% else %}sufficient-stock{% endif %}" style="padding: 10px;">
+                        <div class="blood-type" style="font-size: 1.2rem;">{{ item.blood_group }}</div>
+                        <div class="blood-count" style="font-size: 1.1rem;">{{ item.available_units }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-info-circle"></i> Request Guidelines</h4>
+            </div>
+            <div class="widget-body">
+                <ul style="padding-left: 20px; font-size: 0.9rem;">
+                    <li class="mb-1">Emergency requests are prioritized</li>
+                    <li class="mb-1">Requests are processed within 2-4 hours</li>
+                    <li class="mb-1">You will be notified via email</li>
+                    <li class="mb-1">For emergencies, please call directly</li>
+                </ul>
+                <div class="alert alert-info mt-2" style="padding: 10px;">
+                    <strong>Emergency Line:</strong><br>
+                    +92 300 1234567 (24/7)
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Record Donation - Blood Bank{% endblock %}
+{% block page_title %}Record Blood Donation{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-hand-holding-medical"></i> Blood Donation Form</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('blood_unit.record_donation') }}">
+
+                    <!-- Donor Selection -->
+                    <h4 class="mb-2" style="color: var(--primary-color);">
+                        <i class="fas fa-user"></i> Donor Information
+                    </h4>
+
+                    <div class="form-group">
+                        <label for="donor_id" class="required">Select Donor</label>
+                        <select id="donor_id" name="donor_id" class="form-control" required>
+                            <option value="">-- Select Eligible Donor --</option>
+                            {% for donor in donors %}
+                            <option value="{{ donor.donor_id }}" {{ 'selected' if
+                                request.args.get('donor_id')==donor.donor_id|string }}>
+                                {{ donor.first_name }} {{ donor.last_name }}
+                                ({{ donor.blood_group }}) - {{ donor.national_id }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <span class="form-text">Only eligible donors are shown</span>
+                    </div>
+
+                    <!-- Collection Details -->
+                    <h4 class="mb-2 mt-3" style="color: var(--primary-color);">
+                        <i class="fas fa-tint"></i> Collection Details
+                    </h4>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="collection_date" class="required">Collection Date</label>
+                            <input type="date" id="collection_date" name="collection_date" class="form-control"
+                                value="{{ today }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="donation_time" class="required">Collection Time</label>
+                            <input type="time" id="donation_time" name="donation_time" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="volume_ml">Volume (ml)</label>
+                            <input type="number" id="volume_ml" name="volume_ml" class="form-control" value="450"
+                                min="350" max="500">
+                            <span class="form-text">Standard: 450ml</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="donation_type" class="required">Donation Type</label>
+                            <select id="donation_type" name="donation_type" class="form-control" required>
+                                <option value="Voluntary">Voluntary</option>
+                                <option value="Replacement">Replacement</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="storage_location">Storage Location</label>
+                            <input type="text" id="storage_location" name="storage_location" class="form-control"
+                                placeholder="e.g., Shelf A-1">
+                        </div>
+                    </div>
+
+                    <!-- Donor Vitals -->
+                    <h4 class="mb-2 mt-3" style="color: var(--primary-color);">
+                        <i class="fas fa-heartbeat"></i> Pre-Donation Vitals
+                    </h4>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="donor_weight" class="required">Weight (kg)</label>
+                            <input type="number" id="donor_weight" name="donor_weight" class="form-control" min="50"
+                                step="0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="blood_pressure">Blood Pressure</label>
+                            <input type="text" id="blood_pressure" name="blood_pressure" class="form-control"
+                                placeholder="120/80">
+                        </div>
+                        <div class="form-group">
+                            <label for="pulse_rate">Pulse Rate (bpm)</label>
+                            <input type="number" id="pulse_rate" name="pulse_rate" class="form-control" min="50"
+                                max="120">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="remarks">Remarks</label>
+                        <textarea id="remarks" name="remarks" class="form-control" rows="2"
+                            placeholder="Any observations or notes..."></textarea>
+                    </div>
+
+                    <!-- Submit -->
+                    <div class="form-group mt-3">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save"></i> Record Donation
+                        </button>
+                        <a href="{{ url_for('blood_unit.index') }}" class="btn btn-secondary btn-lg">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-4">
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-info-circle"></i> Donation Process</h4>
+            </div>
+            <div class="widget-body">
+                <ol style="padding-left: 20px;">
+                    <li class="mb-1">Verify donor eligibility</li>
+                    <li class="mb-1">Check pre-donation vitals</li>
+                    <li class="mb-1">Collect blood sample</li>
+                    <li class="mb-1">Record donation details</li>
+                    <li class="mb-1">Send sample for testing</li>
+                    <li class="mb-1">Store blood unit</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-exclamation-circle"></i> Important Notes</h4>
+            </div>
+            <div class="widget-body">
+                <ul style="padding-left: 20px; font-size: 0.9rem;">
+                    <li class="mb-1">Blood unit will be marked as "Collected"</li>
+                    <li class="mb-1">Expiry date auto-calculated (42 days)</li>
+                    <li class="mb-1">Test report will be created automatically</li>
+                    <li class="mb-1">Donor eligibility updated after save</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-user-plus"></i> Donor Not Listed?</h4>
+            </div>
+            <div class="widget-body">
+                <p class="text-muted" style="font-size: 0.9rem;">
+                    If the donor is not in the list, they may need to be registered first.
+                </p>
+                <a href="{{ url_for('donor.create') }}" class="btn btn-outline btn-block mt-1">
+                    <i class="fas fa-user-plus"></i> Register New Donor
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

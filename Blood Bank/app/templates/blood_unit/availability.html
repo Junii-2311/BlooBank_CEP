@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Blood Availability - Blood Bank{% endblock %}
+{% block page_title %}Blood Availability{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3><i class="fas fa-warehouse"></i> Current Blood Stock</h3>
+        <div class="text-muted">
+            Last updated: {{ now().strftime('%d %b %Y, %I:%M %p') if now else 'Just now' }}
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="blood-grid">
+            {% for item in availability %}
+            <div class="blood-card 
+                {% if item.stock_status == 'LOW' %}low-stock
+                {% elif item.stock_status == 'MODERATE' %}moderate-stock
+                {% else %}sufficient-stock{% endif %}">
+                <div class="blood-type">{{ item.blood_group }}</div>
+                <div class="blood-count">{{ item.available_units or 0 }}</div>
+                <div class="blood-label">Units Available</div>
+
+                {% if item.reserved_units and item.reserved_units > 0 %}
+                <small class="text-muted">+{{ item.reserved_units }} reserved</small>
+                {% endif %}
+
+                <div class="mt-1">
+                    {% if item.stock_status == 'LOW' %}
+                    <span class="badge badge-danger">
+                        <i class="fas fa-exclamation-triangle"></i> LOW STOCK
+                    </span>
+                    {% elif item.stock_status == 'MODERATE' %}
+                    <span class="badge badge-warning">MODERATE</span>
+                    {% else %}
+                    <span class="badge badge-success">
+                        <i class="fas fa-check"></i> AVAILABLE
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Legend -->
+<div class="card mt-2">
+    <div class="card-body">
+        <div class="d-flex gap-2 justify-between">
+            <div class="d-flex align-center gap-1">
+                <div
+                    style="width: 20px; height: 20px; background: #f0fff4; border: 2px solid var(--success-color); border-radius: 4px;">
+                </div>
+                <span>Sufficient Stock</span>
+            </div>
+            <div class="d-flex align-center gap-1">
+                <div
+                    style="width: 20px; height: 20px; background: #fffbf0; border: 2px solid var(--warning-color); border-radius: 4px;">
+                </div>
+                <span>Moderate Stock</span>
+            </div>
+            <div class="d-flex align-center gap-1">
+                <div
+                    style="width: 20px; height: 20px; background: #fff5f5; border: 2px solid var(--danger-color); border-radius: 4px;">
+                </div>
+                <span>Low Stock - Urgent Need</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Blood Type Compatibility -->
+<div class="card mt-2">
+    <div class="card-header">
+        <h3><i class="fas fa-exchange-alt"></i> Blood Type Compatibility</h3>
+    </div>
+    <div class="card-body">
+        <table>
+            <thead>
+                <tr>
+                    <th>Blood Type</th>
+                    <th>Can Donate To</th>
+                    <th>Can Receive From</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="badge badge-primary">O-</span></td>
+                    <td>All blood types (Universal Donor)</td>
+                    <td>O-</td>
+                </tr>
+                <tr>
+                    <td><span class="badge badge-primary">O+</span></td>
+                    <td>O+, A+, B+, AB+</td>
+                    <td>O+, O-</td>
+                </tr>
+                <tr>
+                    <td><span class="badge badge-primary">A-</span></td>
+                    <td>A-, A+, AB-, AB+</td>
+                    <td>A-, O-</td>
+                </tr>
+                <tr>
+                    <td><span class="badge badge-primary">A+</span></td>
+                    <td>A+, AB+</td>
+                    <td>A+, A-, O+, O-</td>
+                </tr>
+                <tr>
+                    <td><span class="badge badge-primary">B-</span></td>
+                    <td>B-, B+, AB-, AB+</td>
+                    <td>B-, O-</td>
+                </tr>
+                <tr>
+                    <td><span class="badge badge-primary">B+</span></td>
+                    <td>B+, AB+</td>
+                    <td>B+, B-, O+, O-</td>
+                </tr>
+                <tr>
+                    <td><span class="badge badge-primary">AB-</span></td>
+                    <td>AB-, AB+</td>
+                    <td>AB-, A-, B-, O-</td>
+                </tr>
+                <tr>
+                    <td><span class="badge badge-primary">AB+</span></td>
+                    <td>AB+ only</td>
+                    <td>All blood types (Universal Recipient)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if session.get('user_type') == 'hospital' %}
+<div class="text-center mt-3">
+    <a href="{{ url_for('blood_request.create') }}" class="btn btn-primary btn-lg">
+        <i class="fas fa-plus-circle"></i> Request Blood
+    </a>
+</div>
+{% endif %}
+{% endblock %}

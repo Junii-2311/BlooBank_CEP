@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Blood Unit Details - Blood Bank{% endblock %}
+{% block page_title %}Blood Unit Details{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-tint"></i> Unit #{{ unit.unit_number }}</h3>
+                <span class="badge 
+                    {% if unit.status == 'Available' %}status-available
+                    {% elif unit.status == 'Issued' %}status-issued
+                    {% elif unit.status == 'Expired' %}status-expired
+                    {% elif unit.status == 'Rejected' %}status-rejected
+                    {% else %}status-pending{% endif %}" style="font-size: 1rem;">
+                    {{ unit.status }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <h5 style="color: var(--primary-color);">Unit Information</h5>
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Unit ID</td>
+                                <td style="padding: 8px 0;"><strong>{{ unit.unit_id }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Unit Number</td>
+                                <td style="padding: 8px 0;"><strong>{{ unit.unit_number }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Blood Group</td>
+                                <td style="padding: 8px 0;">
+                                    <span class="badge badge-primary" style="font-size: 1.2rem;">
+                                        {{ unit.blood_group }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Volume</td>
+                                <td style="padding: 8px 0;">{{ unit.volume_ml or 450 }} ml</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Donation Type</td>
+                                <td style="padding: 8px 0;">{{ unit.donation_type }}</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Storage Location</td>
+                                <td style="padding: 8px 0;">{{ unit.storage_location or 'Not assigned' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-6">
+                        <h5 style="color: var(--primary-color);">Dates & Status</h5>
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Collection Date</td>
+                                <td style="padding: 8px 0;">
+                                    {{ unit.collection_date.strftime('%d %b %Y') if unit.collection_date else 'N/A' }}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Expiry Date</td>
+                                <td style="padding: 8px 0;">
+                                    {{ unit.expiry_date.strftime('%d %b %Y') if unit.expiry_date else 'N/A' }}
+                                    {% if unit.days_to_expiry is not none %}
+                                    {% if unit.days_to_expiry < 0 %} <span class="badge badge-danger">Expired</span>
+                                        {% elif unit.days_to_expiry <= 7 %} <span class="badge badge-warning">{{
+                                            unit.days_to_expiry }} days left</span>
+                                            {% endif %}
+                                            {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Test Result</td>
+                                <td style="padding: 8px 0;">
+                                    {% if unit.test_result == 'Pass' %}
+                                    <span class="badge badge-success"><i class="fas fa-check"></i> Pass</span>
+                                    {% elif unit.test_result == 'Fail' %}
+                                    <span class="badge badge-danger"><i class="fas fa-times"></i> Fail</span>
+                                    {% else %}
+                                    <span class="badge badge-secondary">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Collected By</td>
+                                <td style="padding: 8px 0;">{{ unit.collected_by or 'N/A' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Donor Information -->
+                <div class="mt-3">
+                    <h5 style="color: var(--primary-color);">Donor Information</h5>
+                    <table style="width: 100%;">
+                        <tr>
+                            <td style="padding: 8px 0; color: var(--secondary-color); width: 20%;">Donor</td>
+                            <td style="padding: 8px 0;">
+                                <a href="{{ url_for('donor.view', donor_id=unit.donor_id) }}">
+                                    <strong>{{ unit.donor_name }}</strong>
+                                </a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 8px 0; color: var(--secondary-color);">CNIC</td>
+                            <td style="padding: 8px 0;">{{ unit.donor_cnic }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Report -->
+        {% if test_report %}
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-flask"></i> Test Report</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">HIV</td>
+                                <td style="padding: 8px 0;">
+                                    {% if test_report.hiv_test == 'Negative' %}
+                                    <span class="badge badge-success">Negative</span>
+                                    {% elif test_report.hiv_test == 'Positive' %}
+                                    <span class="badge badge-danger">Positive</span>
+                                    {% else %}
+                                    <span class="badge badge-secondary">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Hepatitis B</td>
+                                <td style="padding: 8px 0;">
+                                    {% if test_report.hepatitis_b_test == 'Negative' %}
+                                    <span class="badge badge-success">Negative</span>
+                                    {% elif test_report.hepatitis_b_test == 'Positive' %}
+                                    <span class="badge badge-danger">Positive</span>
+                                    {% else %}
+                                    <span class="badge badge-secondary">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Hepatitis C</td>
+                                <td style="padding: 8px 0;">
+                                    {% if test_report.hepatitis_c_test == 'Negative' %}
+                                    <span class="badge badge-success">Negative</span>
+                                    {% elif test_report.hepatitis_c_test == 'Positive' %}
+                                    <span class="badge badge-danger">Positive</span>
+                                    {% else %}
+                                    <span class="badge badge-secondary">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-6">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Syphilis</td>
+                                <td style="padding: 8px 0;">
+                                    {% if test_report.syphilis_test == 'Negative' %}
+                                    <span class="badge badge-success">Negative</span>
+                                    {% elif test_report.syphilis_test == 'Positive' %}
+                                    <span class="badge badge-danger">Positive</span>
+                                    {% else %}
+                                    <span class="badge badge-secondary">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Malaria</td>
+                                <td style="padding: 8px 0;">
+                                    {% if test_report.malaria_test == 'Negative' %}
+                                    <span class="badge badge-success">Negative</span>
+                                    {% elif test_report.malaria_test == 'Positive' %}
+                                    <span class="badge badge-danger">Positive</span>
+                                    {% else %}
+                                    <span class="badge badge-secondary">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Tested By</td>
+                                <td style="padding: 8px 0;">{{ test_report.tested_by }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-4">
+        <!-- Actions -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-bolt"></i> Actions</h4>
+            </div>
+            <div class="widget-body">
+                {% if unit.status == 'Collected' %}
+                <a href="{{ url_for('blood_unit.enter_test_results', unit_id=unit.unit_id) }}"
+                    class="btn btn-info btn-block mb-1">
+                    <i class="fas fa-flask"></i> Enter Test Results
+                </a>
+                {% endif %}
+
+                {% if unit.status == 'Available' %}
+                <form action="{{ url_for('blood_unit.update_status', unit_id=unit.unit_id) }}" method="POST">
+                    <input type="hidden" name="status" value="Quarantine">
+                    <button type="submit" class="btn btn-warning btn-block mb-1">
+                        <i class="fas fa-pause"></i> Put in Quarantine
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if unit.status == 'Expired' or unit.status == 'Rejected' %}
+                <form action="{{ url_for('blood_unit.update_status', unit_id=unit.unit_id) }}" method="POST">
+                    <input type="hidden" name="status" value="Discarded">
+                    <button type="submit" class="btn btn-danger btn-block mb-1">
+                        <i class="fas fa-trash"></i> Mark as Discarded
+                    </button>
+                </form>
+                {% endif %}
+
+                <a href="{{ url_for('blood_unit.index') }}" class="btn btn-secondary btn-block">
+                    <i class="fas fa-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </div>
+
+        <!-- Status Legend -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-info-circle"></i> Status Guide</h4>
+            </div>
+            <div class="widget-body">
+                <ul style="padding-left: 20px; font-size: 0.9rem;">
+                    <li class="mb-1"><strong>Collected:</strong> Awaiting test results</li>
+                    <li class="mb-1"><strong>Available:</strong> Ready for use</li>
+                    <li class="mb-1"><strong>Reserved:</strong> Reserved for a request</li>
+                    <li class="mb-1"><strong>Issued:</strong> Given to hospital</li>
+                    <li class="mb-1"><strong>Expired:</strong> Past expiry date</li>
+                    <li class="mb-1"><strong>Rejected:</strong> Failed testing</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

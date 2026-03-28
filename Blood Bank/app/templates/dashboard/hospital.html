@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Hospital Dashboard - Blood Bank{% endblock %}
+{% block page_title %}Hospital Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Message -->
+<div class="card mb-2">
+    <div class="card-body"
+        style="background: var(--blood-gradient); color: white; border-radius: var(--border-radius);">
+        <h2>Welcome, {{ session.get('user_name') }}!</h2>
+        <p style="opacity: 0.9;">Check blood availability and submit requests for your hospital.</p>
+    </div>
+</div>
+
+<!-- Statistics -->
+<div class="row mb-3">
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon primary">
+                <i class="fas fa-clipboard-list"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ hospital_stats.total_requests or 0 }}</h4>
+                <p>Total Requests</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon warning">
+                <i class="fas fa-hourglass-half"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ hospital_stats.pending or 0 }}</h4>
+                <p>Pending</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon success">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ hospital_stats.fulfilled or 0 }}</h4>
+                <p>Fulfilled</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <i class="fas fa-tint"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ availability|sum(attribute='available_units') }}</h4>
+                <p>Units Available</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Blood Availability -->
+    <div class="col-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-warehouse"></i> Blood Availability</h3>
+                <a href="{{ url_for('blood_request.create') }}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-plus"></i> New Request
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="blood-grid">
+                    {% for item in availability %}
+                    <div
+                        class="blood-card {% if item.stock_status == 'LOW' %}low-stock{% elif item.stock_status == 'MODERATE' %}moderate-stock{% else %}sufficient-stock{% endif %}">
+                        <div class="blood-type">{{ item.blood_group }}</div>
+                        <div class="blood-count">{{ item.available_units }}</div>
+                        <div class="blood-label">Units Available</div>
+                        {% if item.stock_status == 'LOW' %}
+                        <span class="badge badge-danger mt-1">LIMITED</span>
+                        {% elif item.stock_status == 'SUFFICIENT' %}
+                        <span class="badge badge-success mt-1">AVAILABLE</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Requests -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-history"></i> Recent Requests</h3>
+                <a href="{{ url_for('blood_request.index') }}" class="btn btn-sm btn-outline">View All</a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Blood Group</th>
+                                <th>Units</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in my_requests %}
+                            <tr>
+                                <td><span class="badge badge-primary">{{ req.blood_group }}</span></td>
+                                <td>{{ req.units_fulfilled or 0 }} / {{ req.units_requested }}</td>
+                                <td><span class="priority-{{ req.priority|lower }}">{{ req.priority }}</span></td>
+                                <td>
+                                    <span class="badge 
+                                        {% if req.status == 'Fulfilled' %}badge-success
+                                        {% elif req.status == 'Pending' %}badge-warning
+                                        {% elif req.status == 'Rejected' %}badge-danger
+                                        {% else %}badge-info{% endif %}">
+                                        {{ req.status }}
+                                    </span>
+                                </td>
+                                <td>{{ req.request_date.strftime('%d %b %Y') if req.request_date else 'N/A' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No requests yet</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-4">
+        <!-- Quick Request Form -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-plus-circle"></i> Quick Request</h4>
+            </div>
+            <div class="widget-body">
+                <form method="POST" action="{{ url_for('blood_request.create') }}">
+                    <div class="form-group">
+                        <label for="blood_group_id">Blood Group</label>
+                        <select name="blood_group_id" id="blood_group_id" class="form-control" required>
+                            <option value="">Select Blood Group</option>
+                            {% for item in availability %}
+                            <option value="{{ item.blood_group_id }}">
+                                {{ item.blood_group }} ({{ item.available_units }} available)
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="units_requested">Units Needed</label>
+                        <input type="number" name="units_requested" id="units_requested" class="form-control" min="1"
+                            value="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="priority">Priority</label>
+                        <select name="priority" id="priority" class="form-control">
+                            <option value="Normal">Normal</option>
+                            <option value="Urgent">Urgent</option>
+                            <option value="Emergency">Emergency</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="patient_name">Patient Name</label>
+                        <input type="text" name="patient_name" id="patient_name" class="form-control" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="required_by_date">Required By</label>
+                        <input type="date" name="required_by_date" id="required_by_date" class="form-control" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-paper-plane"></i> Submit Request
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Contact Info -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-phone"></i> Contact Blood Bank</h4>
+            </div>
+            <div class="widget-body">
+                <p><i class="fas fa-phone"></i> +92 300 1234567</p>
+                <p><i class="fas fa-envelope"></i> info@bloodbank.com</p>
+                <p><i class="fas fa-clock"></i> 24/7 Available</p>
+                <p class="text-muted mt-1" style="font-size: 0.85rem;">
+                    For emergency requests, please call directly.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

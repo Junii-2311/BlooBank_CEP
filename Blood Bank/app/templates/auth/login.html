@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Blood Bank Management System{% endblock %}
+
+{% block public_content %}
+<div class="login-page">
+    <div class="login-container">
+        <div class="login-header">
+            <div class="logo-icon">🩸</div>
+            <h1>Blood Bank</h1>
+            <p>Management System</p>
+        </div>
+
+        <div class="login-body">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                {{ message }}
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('auth.login') }}">
+                <div class="form-group">
+                    <label for="user_type">Login As</label>
+                    <select id="user_type" name="user_type" class="form-control">
+                        <option value="staff">Staff / Admin</option>
+                        <option value="hospital">Hospital</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="email" class="required">Email Address</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="Enter your email"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="required">Password</label>
+                    <input type="password" id="password" name="password" class="form-control"
+                        placeholder="Enter your password" required>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="login-footer">
+            <p>Hospital? <a href="{{ url_for('auth.register_hospital') }}">Register here</a></p>
+            <p style="margin-top: 10px; font-size: 0.8rem;">
+                <a href="{{ url_for('blood_unit.availability') }}">Check Blood Availability</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}Request Details - Blood Bank{% endblock %}
+{% block page_title %}Blood Request Details{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>
+                    <i class="fas fa-clipboard-list"></i>
+                    Request #{{ request_data.request_id }}
+                </h3>
+                <span class="badge 
+                    {% if request_data.status == 'Fulfilled' %}badge-success
+                    {% elif request_data.status == 'Pending' %}badge-warning
+                    {% elif request_data.status == 'Approved' %}badge-info
+                    {% elif request_data.status == 'Rejected' %}badge-danger
+                    {% elif request_data.status == 'Cancelled' %}badge-secondary
+                    {% else %}badge-info{% endif %}" style="font-size: 1rem;">
+                    {{ request_data.status }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <h5 style="color: var(--primary-color);">Request Information</h5>
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Blood Group</td>
+                                <td style="padding: 8px 0;">
+                                    <span class="badge badge-primary" style="font-size: 1.2rem;">
+                                        {{ request_data.blood_group }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Units Requested</td>
+                                <td style="padding: 8px 0;"><strong>{{ request_data.units_requested }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Units Fulfilled</td>
+                                <td style="padding: 8px 0;">
+                                    <strong>{{ request_data.units_fulfilled or 0 }}</strong>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Priority</td>
+                                <td style="padding: 8px 0;">
+                                    <span class="priority-{{ request_data.priority|lower }}">
+                                        {{ request_data.priority }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Request Date</td>
+                                <td style="padding: 8px 0;">
+                                    {{ request_data.request_date.strftime('%d %b %Y, %I:%M %p') if
+                                    request_data.request_date else 'N/A' }}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Required By</td>
+                                <td style="padding: 8px 0;">
+                                    {{ request_data.required_by_date.strftime('%d %b %Y') if
+                                    request_data.required_by_date else 'N/A' }}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-6">
+                        <h5 style="color: var(--primary-color);">Hospital & Patient</h5>
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Hospital</td>
+                                <td style="padding: 8px 0;"><strong>{{ request_data.hospital_name }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">City</td>
+                                <td style="padding: 8px 0;">{{ request_data.hospital_city }}</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Patient Name</td>
+                                <td style="padding: 8px 0;"><strong>{{ request_data.patient_name }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 8px 0; color: var(--secondary-color);">Medical Condition</td>
+                                <td style="padding: 8px 0;">{{ request_data.patient_condition or 'Not specified' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                {% if request_data.remarks %}
+                <div class="mt-3">
+                    <h5 style="color: var(--primary-color);">Remarks</h5>
+                    <p>{{ request_data.remarks }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Issued Units -->
+        {% if issued_units %}
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-tint"></i> Issued Blood Units</h3>
+            </div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Unit Number</th>
+                            <th>Blood Group</th>
+                            <th>Collection Date</th>
+                            <th>Issued On</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for unit in issued_units %}
+                        <tr>
+                            <td><strong>{{ unit.unit_number }}</strong></td>
+                            <td><span class="badge badge-primary">{{ unit.blood_group }}</span></td>
+                            <td>{{ unit.collection_date.strftime('%d %b %Y') if unit.collection_date else 'N/A' }}</td>
+                            <td>{{ unit.issued_date.strftime('%d %b %Y') if unit.issued_date else 'N/A' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Sidebar - Actions -->
+    <div class="col-4">
+        {% if session.get('user_type') == 'staff' and request_data.status == 'Pending' %}
+        <div class="widget" style="border-left: 4px solid var(--warning-color);">
+            <div class="widget-header">
+                <h4><i class="fas fa-bolt"></i> Quick Actions</h4>
+            </div>
+            <div class="widget-body">
+                {% if available_units|length >= request_data.units_requested %}
+                <form action="{{ url_for('blood_request.approve', request_id=request_data.request_id) }}" method="POST">
+                    <button type="submit" class="btn btn-success btn-block mb-1">
+                        <i class="fas fa-check"></i> Approve Request
+                    </button>
+                </form>
+                <p class="text-success mb-2" style="font-size: 0.85rem;">
+                    <i class="fas fa-check-circle"></i>
+                    {{ available_units|length }} units available for {{ request_data.blood_group }}
+                </p>
+                {% else %}
+                <div class="alert alert-warning" style="padding: 10px;">
+                    <strong>Insufficient Stock</strong><br>
+                    Only {{ available_units|length }} units available for {{ request_data.blood_group }}
+                </div>
+                {% endif %}
+
+                <form action="{{ url_for('blood_request.reject', request_id=request_data.request_id) }}" method="POST">
+                    <div class="form-group">
+                        <label for="reason">Rejection Reason</label>
+                        <textarea name="reason" id="reason" class="form-control" rows="2"
+                            placeholder="Reason for rejection..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-block">
+                        <i class="fas fa-times"></i> Reject Request
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if request_data.status == 'Approved' and session.get('user_type') == 'staff' %}
+        <div class="widget" style="border-left: 4px solid var(--success-color);">
+            <div class="widget-header">
+                <h4><i class="fas fa-hand-holding-medical"></i> Fulfill Request</h4>
+            </div>
+            <div class="widget-body">
+                <form action="{{ url_for('blood_request.fulfill', request_id=request_data.request_id) }}" method="POST">
+                    <div class="form-group">
+                        <label>Units to Issue</label>
+                        <input type="number" name="units" class="form-control"
+                            value="{{ request_data.units_requested - (request_data.units_fulfilled or 0) }}"
+                            max="{{ request_data.units_requested - (request_data.units_fulfilled or 0) }}" min="1">
+                    </div>
+                    <button type="submit" class="btn btn-success btn-block">
+                        <i class="fas fa-check"></i> Issue Blood Units
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if session.get('user_type') == 'hospital' and request_data.status == 'Pending' %}
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-bolt"></i> Actions</h4>
+            </div>
+            <div class="widget-body">
+                <form action="{{ url_for('blood_request.cancel', request_id=request_data.request_id) }}" method="POST">
+                    <button type="submit" class="btn btn-danger btn-block"
+                        data-confirm="Are you sure you want to cancel this request?">
+                        <i class="fas fa-times"></i> Cancel Request
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Timeline -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-clock"></i> Request Timeline</h4>
+            </div>
+            <div class="widget-body">
+                <ul class="widget-list">
+                    <li>
+                        <span>Created</span>
+                        <small>{{ request_data.request_date.strftime('%d %b %Y, %I:%M %p') if request_data.request_date
+                            else 'N/A' }}</small>
+                    </li>
+                    {% if request_data.approval_date %}
+                    <li>
+                        <span>{{ 'Approved' if request_data.status != 'Rejected' else 'Rejected' }}</span>
+                        <small>{{ request_data.approval_date.strftime('%d %b %Y, %I:%M %p') }}</small>
+                    </li>
+                    {% endif %}
+                    {% if request_data.fulfillment_date %}
+                    <li>
+                        <span>Fulfilled</span>
+                        <small>{{ request_data.fulfillment_date.strftime('%d %b %Y, %I:%M %p') }}</small>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <a href="{{ url_for('blood_request.index') }}" class="btn btn-secondary btn-block">
+            <i class="fas fa-arrow-left"></i> Back to Requests
+        </a>
+    </div>
+</div>
+{% endblock %}

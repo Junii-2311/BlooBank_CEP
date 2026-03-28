@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Blood Bank Management System - Saving Lives Through Technology">
+    <title>{% block title %}Blood Bank Management System{% endblock %}</title>
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    {% if session.get('user_id') %}
+    <div class="page-wrapper">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-icon">🩸</div>
+                <h2>Blood Bank</h2>
+                <p style="font-size: 0.8rem; opacity: 0.7;">Management System</p>
+            </div>
+
+            <ul class="sidebar-menu">
+                <li>
+                    <a href="{{ url_for('dashboard.index') }}"
+                        class="{{ 'active' if request.endpoint == 'dashboard.index' }}">
+                        <span class="icon"><i class="fas fa-home"></i></span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+
+                {% if session.get('user_type') == 'staff' %}
+                <!-- Staff Menu -->
+                <li class="sidebar-section">Donor Management</li>
+                <li>
+                    <a href="{{ url_for('donor.index') }}" class="{{ 'active' if 'donor' in request.endpoint }}">
+                        <span class="icon"><i class="fas fa-users"></i></span>
+                        <span>Donors</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('donor.create') }}">
+                        <span class="icon"><i class="fas fa-user-plus"></i></span>
+                        <span>Register Donor</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-section">Blood Management</li>
+                <li>
+                    <a href="{{ url_for('blood_unit.index') }}"
+                        class="{{ 'active' if 'blood_unit' in request.endpoint }}">
+                        <span class="icon"><i class="fas fa-tint"></i></span>
+                        <span>Blood Units</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('blood_unit.record_donation') }}">
+                        <span class="icon"><i class="fas fa-hand-holding-medical"></i></span>
+                        <span>Record Donation</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('blood_unit.availability') }}">
+                        <span class="icon"><i class="fas fa-warehouse"></i></span>
+                        <span>Availability</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('blood_unit.expiring') }}">
+                        <span class="icon"><i class="fas fa-clock"></i></span>
+                        <span>Expiring Soon</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-section">Requests</li>
+                <li>
+                    <a href="{{ url_for('blood_request.pending') }}">
+                        <span class="icon"><i class="fas fa-hourglass-half"></i></span>
+                        <span>Pending Requests</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('blood_request.index') }}">
+                        <span class="icon"><i class="fas fa-clipboard-list"></i></span>
+                        <span>All Requests</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-section">Administration</li>
+                <li>
+                    <a href="{{ url_for('hospital.index') }}">
+                        <span class="icon"><i class="fas fa-hospital"></i></span>
+                        <span>Hospitals</span>
+                    </a>
+                </li>
+                {% if session.get('role') == 'Admin' %}
+                <li>
+                    <a href="{{ url_for('dashboard.admin_dashboard') }}">
+                        <span class="icon"><i class="fas fa-cog"></i></span>
+                        <span>Admin Panel</span>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% else %}
+                <!-- Hospital Menu -->
+                <li class="sidebar-section">Blood Services</li>
+                <li>
+                    <a href="{{ url_for('blood_unit.availability') }}">
+                        <span class="icon"><i class="fas fa-warehouse"></i></span>
+                        <span>Blood Availability</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('blood_request.create') }}">
+                        <span class="icon"><i class="fas fa-plus-circle"></i></span>
+                        <span>New Request</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('blood_request.index') }}">
+                        <span class="icon"><i class="fas fa-clipboard-list"></i></span>
+                        <span>My Requests</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <div class="sidebar-user">
+                <div class="user-info">
+                    <div class="avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-name">
+                        <strong>{{ session.get('user_name', 'User') }}</strong>
+                        <small style="display: block; opacity: 0.7;">{{ session.get('role', '') }}</small>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <div class="topbar">
+                <div class="topbar-title">
+                    <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+                </div>
+                <div class="topbar-actions">
+                    <a href="{{ url_for('auth.profile') }}" class="btn btn-sm btn-outline">
+                        <i class="fas fa-user"></i> Profile
+                    </a>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-secondary">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </div>
+            </div>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                {% if category == 'success' %}
+                <i class="fas fa-check-circle"></i>
+                {% elif category == 'danger' %}
+                <i class="fas fa-exclamation-circle"></i>
+                {% elif category == 'warning' %}
+                <i class="fas fa-exclamation-triangle"></i>
+                {% else %}
+                <i class="fas fa-info-circle"></i>
+                {% endif %}
+                {{ message }}
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <!-- Page Content -->
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% else %}
+    <!-- Public Pages (No Sidebar) -->
+    {% block public_content %}{% endblock %}
+    {% endif %}
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

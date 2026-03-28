@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Enter Test Results - Blood Bank{% endblock %}
+{% block page_title %}Enter Test Results{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-flask"></i> Blood Test Results</h3>
+            </div>
+            <div class="card-body">
+                <!-- Unit Info -->
+                <div class="alert alert-info mb-3">
+                    <strong>Unit:</strong> {{ unit.unit_number }} |
+                    <strong>Blood Group:</strong> {{ unit.blood_group }} |
+                    <strong>Donor:</strong> {{ unit.donor_name }}
+                </div>
+
+                <form method="POST" action="{{ url_for('blood_unit.enter_test_results', unit_id=unit.unit_id) }}">
+                    <h4 class="mb-2" style="color: var(--primary-color);">
+                        <i class="fas fa-vial"></i> Testing Results
+                    </h4>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="hiv_test" class="required">HIV Test</label>
+                            <select id="hiv_test" name="hiv_test" class="form-control" required>
+                                <option value="">-- Select Result --</option>
+                                <option value="Negative">Negative</option>
+                                <option value="Positive">Positive</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="hepatitis_b_test" class="required">Hepatitis B</label>
+                            <select id="hepatitis_b_test" name="hepatitis_b_test" class="form-control" required>
+                                <option value="">-- Select Result --</option>
+                                <option value="Negative">Negative</option>
+                                <option value="Positive">Positive</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="hepatitis_c_test" class="required">Hepatitis C</label>
+                            <select id="hepatitis_c_test" name="hepatitis_c_test" class="form-control" required>
+                                <option value="">-- Select Result --</option>
+                                <option value="Negative">Negative</option>
+                                <option value="Positive">Positive</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="syphilis_test" class="required">Syphilis (VDRL)</label>
+                            <select id="syphilis_test" name="syphilis_test" class="form-control" required>
+                                <option value="">-- Select Result --</option>
+                                <option value="Negative">Negative</option>
+                                <option value="Positive">Positive</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="malaria_test" class="required">Malaria</label>
+                            <select id="malaria_test" name="malaria_test" class="form-control" required>
+                                <option value="">-- Select Result --</option>
+                                <option value="Negative">Negative</option>
+                                <option value="Positive">Positive</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="hemoglobin">Hemoglobin Level (g/dL)</label>
+                            <input type="number" id="hemoglobin" name="hemoglobin" class="form-control" step="0.1"
+                                min="8" max="20" placeholder="e.g., 14.5">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="remarks">Remarks / Additional Notes</label>
+                        <textarea id="remarks" name="remarks" class="form-control" rows="2"
+                            placeholder="Any additional observations..."></textarea>
+                    </div>
+
+                    <div class="form-group mt-3">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save"></i> Save Test Results
+                        </button>
+                        <a href="{{ url_for('blood_unit.view', unit_id=unit.unit_id) }}"
+                            class="btn btn-secondary btn-lg">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-4">
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-info-circle"></i> Testing Guidelines</h4>
+            </div>
+            <div class="widget-body">
+                <p class="text-muted" style="font-size: 0.9rem;">
+                    All blood units must be tested for the following before being made available:
+                </p>
+                <ul style="padding-left: 20px; font-size: 0.9rem;">
+                    <li class="mb-1">HIV-1 and HIV-2</li>
+                    <li class="mb-1">Hepatitis B Surface Antigen (HBsAg)</li>
+                    <li class="mb-1">Hepatitis C Virus (HCV)</li>
+                    <li class="mb-1">Syphilis (VDRL/RPR)</li>
+                    <li class="mb-1">Malaria Parasite</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-exclamation-triangle"></i> Important</h4>
+            </div>
+            <div class="widget-body">
+                <div class="alert alert-warning" style="padding: 10px;">
+                    <strong>If ANY test is positive:</strong><br>
+                    The blood unit will be automatically marked as "Rejected" and cannot be used.
+                </div>
+                <div class="alert alert-success" style="padding: 10px;">
+                    <strong>If ALL tests are negative:</strong><br>
+                    The blood unit will be marked as "Available" for use.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

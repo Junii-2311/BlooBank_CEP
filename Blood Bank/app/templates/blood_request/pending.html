@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Blood Requests - Blood Bank{% endblock %}
+{% block page_title %}Pending Blood Requests{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3><i class="fas fa-hourglass-half"></i> Pending Requests</h3>
+        <span class="badge badge-warning" style="font-size: 1rem;">{{ requests|length }} pending</span>
+    </div>
+    <div class="card-body">
+        {% if requests %}
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Hospital</th>
+                        <th>Blood Group</th>
+                        <th>Units</th>
+                        <th>Available</th>
+                        <th>Priority</th>
+                        <th>Required By</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in requests %}
+                    <tr style="{% if req.priority == 'Emergency' %}background: #fff5f5;{% endif %}">
+                        <td>{{ req.request_id }}</td>
+                        <td>
+                            <strong>{{ req.hospital_name }}</strong>
+                            <small class="text-muted d-block">{{ req.patient_name }}</small>
+                        </td>
+                        <td><span class="badge badge-primary">{{ req.blood_group }}</span></td>
+                        <td>{{ req.units_requested }}</td>
+                        <td>
+                            {% if req.available_units >= req.units_requested %}
+                            <span class="badge badge-success">{{ req.available_units }}</span>
+                            {% elif req.available_units > 0 %}
+                            <span class="badge badge-warning">{{ req.available_units }}</span>
+                            {% else %}
+                            <span class="badge badge-danger">0</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="priority-{{ req.priority|lower }}">{{ req.priority }}</span>
+                        </td>
+                        <td>
+                            {{ req.required_by_date.strftime('%d %b') if req.required_by_date else 'N/A' }}
+                            {% if req.days_remaining is not none %}
+                            {% if req.days_remaining < 0 %} <span class="badge badge-danger">Overdue</span>
+                                {% elif req.days_remaining == 0 %}
+                                <span class="badge badge-danger">Today</span>
+                                {% elif req.days_remaining <= 2 %} <span class="badge badge-warning">{{
+                                    req.days_remaining }}d left</span>
+                                    {% endif %}
+                                    {% endif %}
+                        </td>
+                        <td class="actions">
+                            <a href="{{ url_for('blood_request.view', request_id=req.request_id) }}"
+                                class="btn btn-sm btn-primary">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                            {% if req.available_units >= req.units_requested %}
+                            <form action="{{ url_for('blood_request.approve', request_id=req.request_id) }}"
+                                method="POST" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    <i class="fas fa-check"></i> Approve
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center" style="padding: 40px;">
+            <i class="fas fa-check-circle" style="font-size: 4rem; color: var(--success-color);"></i>
+            <h3 class="mt-2">All Caught Up!</h3>
+            <p class="text-muted">No pending blood requests at the moment.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Priority Legend -->
+<div class="card mt-2">
+    <div class="card-body">
+        <div class="d-flex gap-2">
+            <span class="priority-emergency">Emergency</span>
+            <span class="text-muted">- Immediate attention required (life-threatening)</span>
+        </div>
+        <div class="d-flex gap-2 mt-1">
+            <span class="priority-urgent">Urgent</span>
+            <span class="text-muted">- Required within 24 hours</span>
+        </div>
+        <div class="d-flex gap-2 mt-1">
+            <span class="priority-normal">Normal</span>
+            <span class="text-muted">- Standard processing time</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

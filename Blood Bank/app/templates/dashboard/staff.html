@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Staff Dashboard - Blood Bank{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row mb-3">
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon primary">
+                <i class="fas fa-tint"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ inventory_summary.total_available or 0 }}</h4>
+                <p>Available Units</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon warning">
+                <i class="fas fa-hourglass-half"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ request_stats.pending or 0 }}</h4>
+                <p>Pending Requests</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon success">
+                <i class="fas fa-hand-holding-medical"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ today_stats.donations_today or 0 }}</h4>
+                <p>Donations Today</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-3">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-info">
+                <h4>{{ inventory_summary.expiring_soon or 0 }}</h4>
+                <p>Expiring Soon</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Blood Inventory -->
+    <div class="col-8">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-warehouse"></i> Blood Inventory</h3>
+                <a href="{{ url_for('blood_unit.availability') }}" class="btn btn-sm btn-outline">View All</a>
+            </div>
+            <div class="card-body">
+                <div class="blood-grid">
+                    {% for item in inventory %}
+                    <div
+                        class="blood-card {% if item.stock_status == 'LOW' %}low-stock{% elif item.stock_status == 'MODERATE' %}moderate-stock{% else %}sufficient-stock{% endif %}">
+                        <div class="blood-type">{{ item.blood_group }}</div>
+                        <div class="blood-count">{{ item.total_units - item.units_reserved }}</div>
+                        <div class="blood-label">Available</div>
+                        {% if item.stock_status == 'LOW' %}
+                        <span class="badge badge-danger mt-1">LOW STOCK</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Donations -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fas fa-history"></i> Recent Donations</h3>
+            </div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Donor</th>
+                            <th>Blood Group</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for donation in recent_donations %}
+                        <tr>
+                            <td>{{ donation.donor_name }}</td>
+                            <td><span class="badge badge-primary">{{ donation.blood_group }}</span></td>
+                            <td>{{ donation.donation_date.strftime('%d %b %Y') if donation.donation_date else 'N/A' }}
+                            </td>
+                            <td>
+                                <span class="badge status-{{ donation.status|lower }}">{{ donation.status }}</span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">No recent donations</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Widgets -->
+    <div class="col-4">
+        <!-- Pending Requests -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-bell"></i> Pending Requests</h4>
+                <span class="badge badge-warning">{{ pending_requests|length }}</span>
+            </div>
+            <div class="widget-body">
+                {% if pending_requests %}
+                <ul class="widget-list">
+                    {% for req in pending_requests[:5] %}
+                    <li>
+                        <div>
+                            <strong>{{ req.blood_group }}</strong>
+                            <small class="text-muted d-block">{{ req.hospital_name }}</small>
+                        </div>
+                        <div class="text-right">
+                            <span class="priority-{{ req.priority|lower }}">{{ req.priority }}</span>
+                            <small class="text-muted d-block">{{ req.units_requested }} units</small>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <a href="{{ url_for('blood_request.pending') }}" class="btn btn-sm btn-outline btn-block mt-2">
+                    View All Requests
+                </a>
+                {% else %}
+                <p class="text-center text-muted">No pending requests</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Expiring Units Alert -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-exclamation-triangle"></i> Expiring Soon</h4>
+                <span class="badge badge-danger">{{ expiring_units|length }}</span>
+            </div>
+            <div class="widget-body">
+                {% if expiring_units %}
+                <ul class="widget-list">
+                    {% for unit in expiring_units[:5] %}
+                    <li>
+                        <div>
+                            <strong>{{ unit.unit_number }}</strong>
+                            <small class="text-muted d-block">{{ unit.blood_group }}</small>
+                        </div>
+                        <div class="text-right">
+                            <span class="badge badge-danger">{{ unit.days_to_expiry }} days</span>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <a href="{{ url_for('blood_unit.expiring') }}" class="btn btn-sm btn-outline btn-block mt-2">
+                    View All Expiring
+                </a>
+                {% else %}
+                <p class="text-center text-muted">No units expiring soon</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Low Stock Alert -->
+        {% if low_stock %}
+        <div class="widget" style="border-left: 4px solid var(--danger-color);">
+            <div class="widget-header">
+                <h4><i class="fas fa-exclamation-circle text-danger"></i> Low Stock Alert</h4>
+            </div>
+            <div class="widget-body">
+                <ul class="widget-list">
+                    {% for item in low_stock %}
+                    <li>
+                        <span class="badge badge-primary">{{ item.blood_group }}</span>
+                        <span class="text-danger">
+                            Need {{ item.units_needed }} more units
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Quick Actions -->
+        <div class="widget">
+            <div class="widget-header">
+                <h4><i class="fas fa-bolt"></i> Quick Actions</h4>
+            </div>
+            <div class="widget-body">
+                <a href="{{ url_for('donor.create') }}" class="btn btn-primary btn-block mb-1">
+                    <i class="fas fa-user-plus"></i> Register Donor
+                </a>
+                <a href="{{ url_for('blood_unit.record_donation') }}" class="btn btn-success btn-block mb-1">
+                    <i class="fas fa-hand-holding-medical"></i> Record Donation
+                </a>
+                <a href="{{ url_for('blood_request.pending') }}" class="btn btn-warning btn-block">
+                    <i class="fas fa-clipboard-check"></i> Process Requests
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
